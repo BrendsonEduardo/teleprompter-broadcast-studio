@@ -1,0 +1,8 @@
+# Dados locais de escaleta/laudas do estúdio
+rundown-data.json
+
+# Dependências e logs
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

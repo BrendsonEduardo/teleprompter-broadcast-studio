@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Cockpit | Teleprompter Broadcast Studio</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* TOP BROADCAST HEADER / TALLY BAR */
+    header {
+      height: 58px;
+      background: #060911;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tally-pill {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--accent-amber);
+      color: var(--accent-amber);
+      transition: all 0.2s ease;
+    }
+
+    .tally-pill.on-air {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--accent-red);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+    }
+
+    .tally-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #e2e8f0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .telemetry-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .metric-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Consolas', monospace;
+      color: var(--accent-blue);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #283548;
+      border-color: #475569;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+
+    /* MAIN 3-COLUMN COCKPIT WORKSPACE */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr 360px;
+      gap: 1px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background: #0b111e;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+    }
+
+    /* COLUNA 1: ESCALETA / LAUDAS */
+    .rundown-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .story-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .story-card:hover {
+      border-color: #64748b;
+    }
+
+    .story-card.active {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: var(--accent-blue);
+      box-shadow: inset 3px 0 0 var(--accent-blue);
+    }
+
+    .story-card.selected {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: inset 3px 0 0 var(--accent-amber);
+    }
+
+    .story-card.active.selected {
+      border-color: var(--accent-amber);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(56, 189, 248, 0.1));
+      box-shadow: inset 4px 0 0 var(--accent-amber);
+    }
+
+    .rundown-subbar {
+      padding: 6px 12px;
+      background: #080d18;
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.3);
+      border-color: var(--accent-red);
+      color: #fff;
+    }
+
+    .btn-danger:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .story-check-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .story-checkbox {
+      accent-color: var(--accent-amber);
+      width: 13px;
+      height: 13px;
+      cursor: pointer;
+    }
+
+    .story-delete-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+      border-radius: 4px;
+      line-height: 1;
+    }
+
+    .story-delete-btn:hover {
+      color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .cue-chip.selected-cue {
+      outline: 2px solid var(--accent-red);
+      background: rgba(239, 68, 68, 0.25);
+      color: #fff;
+    }
+
+    .editor-container.editing-flash {
+      box-shadow: inset 0 0 0 2px var(--accent-blue);
+    }
+
+    .story-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .story-cam-badge {
+      background: #334155;
+      color: #f8fafc;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+
+    .story-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+    }
+
+    .story-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* COLUNA 2: EDITOR DE LAUDA & MONITOR DE RETORNO (MIRROR) */
+    .center-split {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 48% 52%;
+      gap: 1px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .editor-container {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor-toolbar {
+      padding: 8px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .editor-toolbar input {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .cue-chip {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cue-chip:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    #script-textarea {
+      flex: 1;
+      width: 100%;
+      background: #070b12;
+      color: #f8fafc;
+      border: none;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      font-family: 'Segoe UI', sans-serif;
+      text-transform: uppercase;
+    }
+
+    /* MONITOR DE RETORNO (ESPELHO FIEL 1:1 DA TELA 2 EM 60FPS) */
+    .mirror-container {
+      background: #04070d;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mirror-overlay-bar {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .mirror-badge {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: monospace;
+      color: #e2e8f0;
+    }
+
+    #mirror-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: ns-resize;
+      background: radial-gradient(circle at center, #080d1a 0%, #020409 100%);
+    }
+
+    /* Quadro virtual com a resolução exata da Tela 2 (padrão 1920x1080) escalado para caber no retorno */
+    #mirror-screen-frame {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 1920px;
+      height: 1080px;
+      background: #000000;
+      overflow: hidden;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(0.4);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 12px 35px rgba(0, 0, 0, 0.9);
+      --mirror-font-size: 58px;
+      --mirror-margin-x: 10%;
+      --mirror-cue-top: 38%;
+    }
+
+    #mirror-screen-frame.alpha-mode {
+      background-color: #0b111e;
+      background-image:
+        linear-gradient(45deg, #162032 25%, transparent 25%),
+        linear-gradient(-45deg, #162032 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #162032 75%),
+        linear-gradient(-45deg, transparent 75%, #162032 75%);
+      background-size: 32px 32px;
+      background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+    }
+
+    /* Marcadores idênticos aos da Tela 2 (prompter.html) */
+    .mirror-cue-marker-left,
+    .mirror-cue-marker-right {
+      position: absolute;
+      top: var(--mirror-cue-top);
+      transform: translateY(-50%);
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .mirror-cue-marker-left {
+      left: 16px;
+      width: 0;
+      height: 0;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      border-left: 26px solid #ff2a2a;
+      filter: drop-shadow(0 0 8px rgba(255, 42, 42, 0.6));
+    }
+
+    .mirror-cue-marker-right {
+      right: 16px;
+      width: 0;
+      height: 0;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      border-right: 26px solid #ff2a2a;
+      filter: drop-shadow(0 0 8px rgba(255, 42, 42, 0.6));
+    }
+
+    #mirror-cue-line {
+      position: absolute;
+      top: var(--mirror-cue-top);
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,42,42,0.6) 0%, rgba(255,42,42,0.14) 15%, rgba(255,42,42,0.14) 85%, rgba(255,42,42,0.6) 100%);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #mirror-optical-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transform-origin: center center;
+      transition: transform 0.15s ease-out;
+    }
+
+    #mirror-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding-left: var(--mirror-margin-x);
+      padding-right: var(--mirror-margin-x);
+      padding-top: calc(1080px * var(--mirror-cue-top-ratio, 0.38));
+      padding-bottom: 810px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    #mirror-text {
+      font-family: var(--mirror-font-family, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif);
+      font-size: var(--mirror-font-size);
+      font-weight: 800;
+      line-height: 1.42;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      text-transform: uppercase;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .font-select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .font-select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    #mirror-text .broadcast-cue {
+      display: inline-block;
+      background-color: #f59e0b;
+      color: #000000;
+      padding: 0.06em 0.35em;
+      border-radius: 6px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      margin: 0.1em 0;
+      text-shadow: none;
+    }
+
+    #mirror-text .broadcast-cue.cue-cam {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+
+    #mirror-text .broadcast-cue.cue-gc {
+      background-color: #38bdf8;
+      color: #000000;
+    }
+
+    /* COLUNA 3: TRANSPORTE, ÓPTICA, PERIFÉRICOS & API */
+    .controls-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-section {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-play-master {
+      width: 100%;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      border-radius: 8px;
+      border: 2px solid #22c55e;
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-play-master.playing {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .transport-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .transport-grid .btn {
+      justify-content: center;
+      padding: 9px 6px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .speed-presets {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .speed-presets .btn {
+      justify-content: center;
+      padding: 5px 0;
+      font-size: 11px;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn.active-toggle {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .api-endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+    }
+
+    .api-item {
+      background: #060911;
+      border: 1px solid #1e293b;
+      padding: 6px 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+    }
+
+    .api-method {
+      color: var(--accent-green);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- TOP BROADCAST BAR -->
+  <header>
+    <div class="brand-group">
+      <div class="tally-pill" id="tally-pill">
+        <span class="tally-dot"></span>
+        <span id="tally-text">STANDBY / PAUSA</span>
+      </div>
+      <div>
+        <div class="brand-title">TELEPROMPTER MASTER COCKPIT</div>
+        <div class="brand-sub" id="ndi-header-status">NDI: PROMPTER_MASTER_OUT | SYNC 60Hz</div>
+      </div>
+    </div>
+
+    <div class="telemetry-group">
+      <div class="metric-box">
+        <span class="metric-label">VELOCIDADE</span>
+        <span class="metric-val" id="metric-speed">1.5x</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">POSIÇÃO Y</span>
+        <span class="metric-val" id="metric-scrolly">0 px</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">RITMO / WPM</span>
+        <span class="metric-val" id="metric-wpm">140 WPM</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">TEMPO RESTANTE</span>
+        <span class="metric-val" id="metric-time">00:00</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">LATÊNCIA WS / NÓS</span>
+        <span class="metric-val" id="metric-ws">1 ms | 1</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="openPrompterOnSecondScreen(false)">
+        Abrir Prompter View (2ª Tela)
+      </button>
+      <button class="btn" onclick="openPrompterOnSecondScreen(true)">
+        Saída Limpa NDI / Alpha
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-COLUMN COCKPIT -->
+  <div class="workspace">
+    <!-- COLUNA 1: ESCALETA / LAUDAS -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span>Escaleta / Blocos</span>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn btn-danger" id="btn-delete-story" style="padding: 3px 8px; font-size: 11px;" title="Excluir bloco(s) selecionado(s) (Atalho: Delete)" disabled>🗑 Excluir</button>
+          <button class="btn" id="btn-add-story" style="padding: 3px 8px; font-size: 11px;">+ Novo Bloco</button>
+        </div>
+      </div>
+      <div class="rundown-subbar">
+        <span>1 clique: Selecionar • 2 cliques: Editar</span>
+        <span id="selection-counter">0 sel.</span>
+      </div>
+      <div class="rundown-list" id="rundown-list"></div>
+    </aside>
+
+    <!-- COLUNA 2: EDITOR & MONITOR DE RETORNO -->
+    <main class="center-split">
+      <!-- Editor de Lauda -->
+      <section class="editor-container" id="editor-container">
+        <div class="editor-toolbar" id="editor-toolbar">
+          <input type="text" id="input-bloco" placeholder="BLOCO 01" style="width: 95px;" title="Nome do Bloco" />
+          <input type="text" id="input-cam" placeholder="CAM 1" style="width: 75px;" title="Câmera" />
+          <input type="text" id="input-retranca" placeholder="RETRANCA DA MATÉRIA" style="flex: 1; min-width: 140px;" title="Retranca / Título" />
+          <button class="cue-chip" data-cue="[CORTA CÂMERA 1]" title="1 clique: Inserir | 2 cliques: Editar bloco | Botão Direito: Selecionar p/ Excluir">+ CAM 1</button>
+          <button class="cue-chip" data-cue="[CORTA CÂMERA 2]" title="1 clique: Inserir | 2 cliques: Editar bloco | Botão Direito: Selecionar p/ Excluir">+ CAM 2</button>
+          <button class="cue-chip" data-cue="[CORTA GC - ]" title="1 clique: Inserir | 2 cliques: Editar bloco | Botão Direito: Selecionar p/ Excluir">+ GC</button>
+          <button class="cue-chip" data-cue="[ENTRA VT]" title="1 clique: Inserir | 2 cliques: Editar bloco | Botão Direito: Selecionar p/ Excluir">+ VT</button>
+        </div>
+        <textarea id="script-textarea" spellcheck="false" placeholder="DIGITE O TEXTO DA LAUDA AQUI..."></textarea>
+      </section>
+
+      <!-- Monitor de Retorno em Tempo Real (Espelho 1:1 da Tela 2 em 60 FPS LERP) -->
+      <section class="mirror-container">
+        <div class="mirror-overlay-bar">
+          <span class="mirror-badge" id="mirror-story-badge">ESPELHO FIEL DA TELA 2 (1920x1080 • 60 FPS)</span>
+          <span class="mirror-badge" id="mirror-flip-badge">ÓPTICA: NORMAL (Rode o Scroll do Mouse aqui para Jog)</span>
+        </div>
+        <div id="mirror-viewport">
+          <div id="mirror-screen-frame">
+            <div class="mirror-cue-marker-left"></div>
+            <div class="mirror-cue-marker-right"></div>
+            <div id="mirror-cue-line"></div>
+            <div id="mirror-optical-stage">
+              <div id="mirror-track">
+                <div id="mirror-text"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- COLUNA 3: TRANSPORTE, ÓPTICA, PERIFÉRICOS E INTEGRAÇÕES -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span>Controle Master & Broadcast</span>
+        <span id="gamepad-badge" style="font-size: 10px; color: var(--text-muted);">Periférico: Teclado/Mouse</span>
+      </div>
+
+      <div class="controls-scroll">
+        <!-- TRANSPORTE -->
+        <div class="control-section">
+          <div class="section-title">
+            <span>Transporte (Atalho: Espaço)</span>
+          </div>
+          <button class="btn-play-master" id="btn-play-pause">
+            ▶ INICIAR LEITURA (PLAY)
+          </button>
+          <div class="transport-grid">
+            <button class="btn" id="btn-jump-top" title="Atalho: Home">⏮ Topo</button>
+            <button class="btn" id="btn-jump-prev" title="Atalho: PageUp">⏪ Anterior</button>
+            <button class="btn" id="btn-jump-next" title="Atalho: PageDown">Próxima ⏩</button>
+          </div>
+        </div>
+
+        <!-- VELOCIDADE -->
+        <div class="control-section">
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Velocidade de Rolagem</span>
+              <span id="label-speed" style="color: var(--accent-blue);">1.5x</span>
+            </div>
+            <input type="range" id="slider-speed" min="0" max="8" step="0.1" value="1.5" />
+          </div>
+          <div class="speed-presets">
+            <button class="btn" data-speed="0.8">0.8x</button>
+            <button class="btn" data-speed="1.2">1.2x</button>
+            <button class="btn" data-speed="1.5">1.5x</button>
+            <button class="btn" data-speed="2.0">2.0x</button>
+            <button class="btn" data-speed="3.0">3.0x</button>
+          </div>
+        </div>
+
+        <!-- ÓPTICA E GEOMETRIA DO ESPELHO -->
+        <div class="control-section">
+          <div class="section-title">
+            <span>Óptica (Beam Splitter) & Fonte</span>
+          </div>
+          <div class="toggle-grid">
+            <button class="btn" id="btn-flip-h">↔ Flip Horizontal</button>
+            <button class="btn" id="btn-flip-v">↕ Flip Vertical</button>
+          </div>
+          <button class="btn" id="btn-alpha-mode" style="width: 100%; justify-content: center; margin-bottom: 10px;">
+            Modo Transparente (Alpha Key / vMix Overlay)
+          </button>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Tipo de Fonte (Tipografia)</span>
+            </div>
+            <select id="select-fontfamily" class="font-select">
+              <option value="'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif">Segoe UI (Padrão Broadcast)</option>
+              <option value="Arial, 'Helvetica Neue', Helvetica, sans-serif">Arial (Clássica Telejornalismo)</option>
+              <option value="'Arial Black', Impact, Arial, sans-serif">Arial Black (Ultra Negrito)</option>
+              <option value="Verdana, Geneva, Tahoma, sans-serif">Verdana (Larga / Alta Leitura)</option>
+              <option value="Tahoma, Verdana, 'Segoe UI', sans-serif">Tahoma (Compacta & Nítida)</option>
+              <option value="'Trebuchet MS', 'Lucida Sans Unicode', sans-serif">Trebuchet MS (Humanista TV)</option>
+              <option value="Calibri, Candara, 'Segoe UI', sans-serif">Calibri (Suave / Moderna)</option>
+              <option value="Consolas, 'Courier New', monospace">Consolas (Monoespaçada)</option>
+              <option value="Georgia, 'Times New Roman', serif">Georgia (Serifada Editorial)</option>
+            </select>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Tamanho da Fonte</span>
+              <span id="label-fontsize">58 px</span>
+            </div>
+            <input type="range" id="slider-fontsize" min="32" max="110" step="2" value="58" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Margens Laterais</span>
+              <span id="label-margin">10%</span>
+            </div>
+            <input type="range" id="slider-margin" min="2" max="25" step="1" value="10" />
+          </div>
+
+          <div class="slider-row" style="margin-bottom: 0;">
+            <div class="slider-header">
+              <span>Linha de Leitura (Agulha)</span>
+              <span id="label-cueline">38%</span>
+            </div>
+            <input type="range" id="slider-cueline" min="15" max="65" step="1" value="38" />
+          </div>
+        </div>
+
+        <!-- INTEGRAÇÃO EXTERNA: VMIX / COMPANION / STREAM DECK -->
+        <div class="control-section">
+          <div class="section-title">
+            <span>Automação HTTP (vMix / Companion)</span>
+          </div>
+          <div class="api-endpoint-list">
+            <div class="api-item">
+              <span><b class="api-method">POST</b>/api/transport/play-pause</span>
+              <button class="btn" style="padding: 2px 6px; font-size: 10px;"
+                onclick="testEndpoint('/api/transport/play-pause', {})">Testar</button>
+            </div>
+            <div class="api-item">
+              <span><b class="api-method">POST</b>/api/transport/speed {"delta":0.2}</span>
+              <button class="btn" style="padding: 2px 6px; font-size: 10px;"
+                onclick="testEndpoint('/api/transport/speed', {delta: 0.2})">+0.2x</button>
+            </div>
+            <div class="api-item">
+              <span><b class="api-method">POST</b>/api/transport/jump {"target":"top"}</span>
+              <button class="btn" style="padding: 2px 6px; font-size: 10px;"
+                onclick="testEndpoint('/api/transport/jump', {target: 'top'})">Topo</button>
+            </div>
+            <div class="api-item">
+              <span><b class="api-method">POST</b>/api/config/flip {"axis":"horizontal"}</span>
+              <button class="btn" style="padding: 2px 6px; font-size: 10px;"
+                onclick="testEndpoint('/api/config/flip', {axis: 'horizontal'})">Flip H</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    let ws = null;
+    const localBus = typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel('teleprompter_broadcast_sync')
+      : null;
+
+    let rundown = [
+      {
+        id: 'bloco-01-materia-01',
+        retranca: 'ABERTURA / ESCALADA',
+        bloco: 'BLOCO 01',
+        cam: 'CAM 1',
+        text: `[BOA NOITE]\n\nBEM-VINDOS AO JORNAL DA REDE.\n\n[CORTA CÂMERA 1]\n\nHOJE VAMOS ACOMPANHAR AS PRINCIPAIS NOTÍCIAS DO DIA E OS DESDOBRAMENTOS POLÍTICOS E ECONÔMICOS NO PAÍS.\n\n[CORTA GC - MANCHETE PRINCIPAL]\n\nMAIS DETALHES EM INSTANTES APÓS O INTERVALO COMERCIAL.`
+      },
+      {
+        id: 'bloco-01-materia-02',
+        retranca: 'ECONOMIA - TAXA DE JUROS',
+        bloco: 'BLOCO 01',
+        cam: 'CAM 2',
+        text: `[CORTA CÂMERA 2]\n\nO COMITÊ DE POLÍTICA MONETÁRIA DIVULGOU HÁ POUCO A NOVA DECISÃO SOBRE A TAXA BÁSICA DE JUROS.\n\n[ENTRA ARTE TELA CHEIA - SELIC]\n\nSEGUNDO OS ANALISTAS DO MERCADO FINANCEIRO, O CENÁRIO DE INFLAÇÃO SEGUE CONTROLADO, MAS EXIGE CAUTELA NOS PRÓXIMOS TRIMESTRES.\n\n[CHAMA VIVO - BRASÍLIA]\n\nVAMOS AO VIVO PARA BRASÍLIA COM MAIS INFORMAÇÕES DIRETO DO MINISTÉRIO DA FAZENDA.`
+      },
+      {
+        id: 'bloco-01-materia-03',
+        retranca: 'PREVISÃO DO TEMPO',
+        bloco: 'BLOCO 01',
+        cam: 'CAM 3',
+        text: `[CORTA CÂMERA 3 - TELÃO]\n\nUMA FRENTE FRIA AVANÇA PELO SUL E SUDESTE DO PAÍS NESTA QUARTA-FEIRA, TRAZENDO CHUVAS INTENSAS E QUEDA NAS TEMPERATURAS.\n\n[ENTRA MAPA SATÉLITE]\n\nNAS CAPITAIS DO NORDESTE E CENTRO-OESTE, O SOL PREDOMINA E OS ÍNDICES DE UMIDADE RELATIVA DO AR CONTINUAM EM ALERTA.`
+      },
+      {
+        id: 'bloco-02-materia-01',
+        retranca: 'ENCERRAMENTO',
+        bloco: 'BLOCO 02',
+        cam: 'CAM 1',
+        text: `[CORTA CÂMERA 1 - PLANO GERAL]\n\nO JORNAL DA REDE FICA POR AQUI.\n\nTODAS AS REPORTAGENS DESTA EDIÇÃO JÁ ESTÃO DISPONÍVEIS NO NOSSO PORTAL E NAS REDES SOCIAIS.\n\n[SOBE CRÉDITOS / TRILHA FINAL]\n\nUMA EXCELENTE NOITE A TODOS E ATÉ AMANHÃ.`
+      }
+    ];
+
+    let state = {
+      storyId: 'bloco-01-materia-01',
+      scrollY: 0,
+      speed: 1.5,
+      isPaused: true,
+      flipH: false,
+      flipV: false,
+      fontFamily: "'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif",
+      fontSizePx: 58,
+      marginPercent: 10,
+      cueLinePercent: 38,
+      alphaMode: false,
+      text: rundown[0].text
+    };
+
+    let mirrorCurrentY = 0;
+    let prompterAckY = null;
+    let lastPrompterAckTime = 0;
+    let lastPingMs = 1;
+    let connectedNodes = 1;
+
+    // Elementos de UI
+    const tallyPill = document.getElementById('tally-pill');
+    const tallyText = document.getElementById('tally-text');
+    const metricSpeed = document.getElementById('metric-speed');
+    const metricScrollY = document.getElementById('metric-scrolly');
+    const metricWpm = document.getElementById('metric-wpm');
+    const metricTime = document.getElementById('metric-time');
+    const metricWs = document.getElementById('metric-ws');
+
+    const rundownListEl = document.getElementById('rundown-list');
+    const inputBloco = document.getElementById('input-bloco');
+    const inputCam = document.getElementById('input-cam');
+    const inputRetranca = document.getElementById('input-retranca');
+    const scriptTextarea = document.getElementById('script-textarea');
+
+    const mirrorViewport = document.getElementById('mirror-viewport');
+    const mirrorScreenFrame = document.getElementById('mirror-screen-frame');
+    const mirrorOpticalStage = document.getElementById('mirror-optical-stage');
+    const mirrorTrack = document.getElementById('mirror-track');
+    const mirrorText = document.getElementById('mirror-text');
+    const mirrorCueLine = document.getElementById('mirror-cue-line');
+    const mirrorFlipBadge = document.getElementById('mirror-flip-badge');
+    const mirrorStoryBadge = document.getElementById('mirror-story-badge');
+
+    // Coordenadas de referência idênticas às da Tela 2 (1920x1080 fixo)
+    const prompterScreenW = 1920;
+    const prompterScreenH = 1080;
+
+    function fitMirrorFrame() {
+      if (!mirrorViewport || !mirrorScreenFrame) return;
+      const vw = Math.max(100, mirrorViewport.clientWidth - 8);
+      const vh = Math.max(100, mirrorViewport.clientHeight - 8);
+      const scale = Math.min(vw / prompterScreenW, vh / prompterScreenH);
+      mirrorScreenFrame.style.width = `${prompterScreenW}px`;
+      mirrorScreenFrame.style.height = `${prompterScreenH}px`;
+      mirrorScreenFrame.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+      if (mirrorStoryBadge) {
+        const syncTag = (Date.now() - lastPrompterAckTime < 600) ? 'SYNC TELA 2 ATIVO' : 'ESPELHO 1:1 TELA 2';
+        mirrorStoryBadge.textContent = `${syncTag} (1920x1080 • 60 FPS)`;
+      }
+    }
+
+    window.addEventListener('resize', fitMirrorFrame);
+    setTimeout(fitMirrorFrame, 50);
+
+    const btnPlayPause = document.getElementById('btn-play-pause');
+    const sliderSpeed = document.getElementById('slider-speed');
+    const labelSpeed = document.getElementById('label-speed');
+    const selectFontfamily = document.getElementById('select-fontfamily');
+    const sliderFontsize = document.getElementById('slider-fontsize');
+    const labelFontsize = document.getElementById('label-fontsize');
+    const sliderMargin = document.getElementById('slider-margin');
+    const labelMargin = document.getElementById('label-margin');
+    const sliderCueline = document.getElementById('slider-cueline');
+    const labelCueline = document.getElementById('label-cueline');
+    const btnFlipH = document.getElementById('btn-flip-h');
+    const btnFlipV = document.getElementById('btn-flip-v');
+    const btnAlphaMode = document.getElementById('btn-alpha-mode');
+
+    // Formatação idêntica à Tela 2 (prompter.html)
+    function formatMirrorHtml(rawText) {
+      if (!rawText) return '';
+      const escaped = rawText
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      return escaped.replace(/\[([^\]]+)\]/g, (match, inner) => {
+        const upper = inner.toUpperCase();
+        let extraClass = '';
+        if (upper.includes('CÂMERA') || upper.includes('CAMERA') || upper.includes('CAM')) {
+          extraClass = 'cue-cam';
+        } else if (upper.includes('GC') || upper.includes('ARTE') || upper.includes('MAPA')) {
+          extraClass = 'cue-gc';
+        }
+        return `<span class="broadcast-cue ${extraClass}">[${inner}]</span>`;
+      });
+    }
+
+    // Cálculo de WPM (Palavras Por Minuto) e Tempo Restante de Fala (1:1 com a Tela 2)
+    function updateSpeakingMetrics() {
+      const cleanWords = (state.text || '')
+        .replace(/\[[^\]]*\]/g, '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+
+      // Em 1.5x com fonte padrão, ritmo médio de telejornalismo ~ 140 palavras/minuto
+      const estimatedWpm = Math.max(60, Math.round((state.speed || 1.5) * 95));
+      metricWpm.textContent = `${estimatedWpm} WPM`;
+
+      const maxScroll = Math.max(200, mirrorTrack.scrollHeight - prompterScreenH);
+      const progress = Math.min(1, Math.max(0, state.scrollY / maxScroll));
+      const remainingWords = Math.max(0, Math.round(cleanWords * (1 - progress)));
+      const remainingSeconds = state.speed > 0.05
+        ? Math.round((remainingWords / estimatedWpm) * 60)
+        : 0;
+
+      const mm = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const ss = String(remainingSeconds % 60).padStart(2, '0');
+      metricTime.textContent = `${mm}:${ss} (${cleanWords} pal.)`;
+    }
+
+    const selectedStoryIds = new Set();
+    const btnDeleteStory = document.getElementById('btn-delete-story');
+    const selectionCounter = document.getElementById('selection-counter');
+    const editorContainer = document.getElementById('editor-container');
+    let lastMirrorRawText = null;
+    let lastCardClickId = null;
+    let lastCardClickTime = 0;
+
+    function updateSelectionUI() {
+      Array.from(selectedStoryIds).forEach((id) => {
+        if (!rundown.some((s) => s.id === id)) selectedStoryIds.delete(id);
+      });
+      const count = selectedStoryIds.size;
+      if (selectionCounter) {
+        selectionCounter.textContent = `${count} sel.`;
+      }
+      if (btnDeleteStory) {
+        btnDeleteStory.disabled = count === 0;
+        btnDeleteStory.textContent = count > 0 ? `🗑 Excluir (${count})` : '🗑 Excluir';
+      }
+    }
+
+    // Atualiza apenas classes CSS e checkboxes sem recriar o DOM (preserva clique e duplo-clique!)
+    function refreshRundownClassesInPlace() {
+      updateSelectionUI();
+      const cards = rundownListEl.querySelectorAll('.story-card');
+      cards.forEach((card) => {
+        const id = card.dataset.storyId;
+        const isSelected = selectedStoryIds.has(id);
+        const isActive = id === state.storyId;
+        card.classList.toggle('active', isActive);
+        card.classList.toggle('selected', isSelected);
+        const cb = card.querySelector('.story-checkbox');
+        if (cb) cb.checked = isSelected;
+      });
+    }
+
+    function focusEditorForStory(story, targetField = 'text') {
+      if (!story) return;
+      inputBloco.value = story.bloco || '';
+      inputCam.value = story.cam || '';
+      inputRetranca.value = story.retranca || '';
+      scriptTextarea.value = story.text || '';
+
+      if (editorContainer) {
+        editorContainer.classList.add('editing-flash');
+        setTimeout(() => editorContainer.classList.remove('editing-flash'), 700);
+      }
+
+      setTimeout(() => {
+        if (targetField === 'bloco') {
+          inputBloco.focus();
+          inputBloco.select();
+        } else if (targetField === 'cam') {
+          inputCam.focus();
+          inputCam.select();
+        } else if (targetField === 'retranca') {
+          inputRetranca.focus();
+          inputRetranca.select();
+        } else {
+          scriptTextarea.focus();
+        }
+      }, 30);
+    }
+
+    async function deleteStoriesByIds(idsArray) {
+      if (!idsArray || idsArray.length === 0) return;
+
+      // Remove localmente imediatamente para resposta instantânea na UI
+      for (const id of idsArray) {
+        const idx = rundown.findIndex((s) => s.id === id);
+        if (idx !== -1) rundown.splice(idx, 1);
+        selectedStoryIds.delete(id);
+      }
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          await fetch('/api/rundown/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: idsArray })
+          });
+        } catch (_) {
+          for (const id of idsArray) {
+            try {
+              await fetch(`/api/rundown/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            } catch (_) {}
+          }
+        }
+      }
+
+      if (rundown.length === 0) {
+        const fallback = {
+          id: `materia-${Date.now()}`,
+          bloco: 'BLOCO 01',
+          cam: 'CAM 1',
+          retranca: 'NOVA LAUDA',
+          text: '[CORTA CÂMERA 1]\n\nDIGITE O TEXTO DA LAUDA AQUI.'
+        };
+        rundown.push(fallback);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try {
+            await fetch('/api/rundown', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(fallback)
+            });
+          } catch (_) {}
+        }
+      }
+
+      if (!rundown.some((s) => s.id === state.storyId)) {
+        state.storyId = rundown[0].id;
+        state.text = rundown[0].text;
+        state.scrollY = 0;
+        testEndpoint('/api/transport/jump', { storyId: rundown[0].id });
+      }
+
+      renderRundown();
+      syncUIWithState(true);
+    }
+
+    async function openPrompterOnSecondScreen(cleanAlpha = false) {
+      const targetUrl = cleanAlpha ? '/prompter.html?clean=1&alpha=1' : '/prompter.html';
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          const res = await fetch('/api/window/prompter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cleanAlpha: Boolean(cleanAlpha) })
+          });
+          if (res.ok) return;
+        } catch (_) {}
+      }
+
+      let left = window.screen.availWidth || 1920;
+      let top = 0;
+      let width = 1920;
+      let height = 1080;
+
+      if (typeof window.getScreenDetails === 'function') {
+        try {
+          const details = await window.getScreenDetails();
+          const second = details.screens.find((s) => !s.isPrimary) || details.screens[1];
+          if (second) {
+            left = second.availLeft;
+            top = second.availTop;
+            width = second.availWidth;
+            height = second.availHeight;
+          }
+        } catch (_) {}
+      }
+
+      window.open(
+        targetUrl,
+        cleanAlpha ? 'PrompterCleanNDI' : 'PrompterSecondScreen',
+        `left=${left},top=${top},width=${width},height=${height},menubar=no,toolbar=no,location=no,status=no`
+      );
+    }
+
+    function openStoryForEdit(story, e) {
+      selectedStoryIds.clear();
+      selectedStoryIds.add(story.id);
+      refreshRundownClassesInPlace();
+
+      let fieldToFocus = 'text';
+      if (e && e.target) {
+        if (e.target.closest('.story-bloco-label')) fieldToFocus = 'bloco';
+        else if (e.target.closest('.story-cam-badge')) fieldToFocus = 'cam';
+        else if (e.target.closest('.story-title')) fieldToFocus = 'retranca';
+      }
+
+      state.storyId = story.id;
+      state.text = story.text;
+      state.scrollY = 0;
+      testEndpoint('/api/transport/jump', { storyId: story.id });
+      focusEditorForStory(story, fieldToFocus);
+    }
+
+    function renderRundown() {
+      rundownListEl.innerHTML = '';
+      updateSelectionUI();
+
+      rundown.forEach((story) => {
+        const isSelected = selectedStoryIds.has(story.id);
+        const card = document.createElement('div');
+        card.dataset.storyId = story.id;
+        card.className = `story-card ${story.id === state.storyId ? 'active' : ''} ${isSelected ? 'selected' : ''}`;
+        card.title = '1 clique: Selecionar para excluir | 2 cliques: Abrir e editar bloco';
+        const words = (story.text || '').replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).filter(Boolean).length;
+
+        card.innerHTML = `
+          <div class="story-meta">
+            <div class="story-check-wrap" title="Selecionar bloco para exclusão">
+              <input type="checkbox" class="story-checkbox" ${isSelected ? 'checked' : ''} />
+              <span class="story-bloco-label">${story.bloco || 'BLOCO 01'}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="story-cam-badge">${story.cam || 'CAM 1'} • ${words} pal.</span>
+              <button type="button" class="story-delete-btn" title="Excluir este bloco">✕</button>
+            </div>
+          </div>
+          <div class="story-title">${story.retranca || story.id}</div>
+          <div class="story-preview">${(story.text || '').replace(/\n+/g, ' ')}</div>
+        `;
+
+        const checkbox = card.querySelector('.story-checkbox');
+        const deleteBtn = card.querySelector('.story-delete-btn');
+
+        checkbox.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (checkbox.checked) {
+            selectedStoryIds.add(story.id);
+          } else {
+            selectedStoryIds.delete(story.id);
+          }
+          refreshRundownClassesInPlace();
+        });
+
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteStoriesByIds([story.id]);
+        });
+
+        // 1 Clique: Seleciona o bloco | 2 Cliques rápidos (< 380ms): Abre para Editar
+        card.addEventListener('click', (e) => {
+          if (e.target === checkbox || e.target === deleteBtn) return;
+
+          const now = Date.now();
+          if (lastCardClickId === story.id && (now - lastCardClickTime) < 380) {
+            lastCardClickId = null;
+            lastCardClickTime = 0;
+            openStoryForEdit(story, e);
+            return;
+          }
+
+          lastCardClickId = story.id;
+          lastCardClickTime = now;
+
+          if (e.ctrlKey || e.metaKey || e.shiftKey) {
+            if (selectedStoryIds.has(story.id)) {
+              selectedStoryIds.delete(story.id);
+            } else {
+              selectedStoryIds.add(story.id);
+            }
+          } else {
+            selectedStoryIds.clear();
+            selectedStoryIds.add(story.id);
+          }
+          refreshRundownClassesInPlace();
+        });
+
+        card.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          lastCardClickId = null;
+          lastCardClickTime = 0;
+          openStoryForEdit(story, e);
+        });
+
+        rundownListEl.appendChild(card);
+      });
+    }
+
+    function syncUIWithState(updateEditorText = false) {
+      // Tally e botão Play/Pause
+      if (state.isPaused) {
+        tallyPill.classList.remove('on-air');
+        tallyText.textContent = 'STANDBY / PAUSA';
+        btnPlayPause.classList.remove('playing');
+        btnPlayPause.textContent = '▶ INICIAR LEITURA (PLAY)';
+      } else {
+        tallyPill.classList.add('on-air');
+        tallyText.textContent = 'NO AR / RODANDO';
+        btnPlayPause.classList.add('playing');
+        btnPlayPause.textContent = '⏸ PAUSAR TELEPROMPTER';
+      }
+
+      metricSpeed.textContent = `${Number(state.speed).toFixed(1)}x`;
+      metricScrollY.textContent = `${Math.round(state.scrollY)} px`;
+      sliderSpeed.value = state.speed;
+      labelSpeed.textContent = `${Number(state.speed).toFixed(1)}x`;
+
+      if (selectFontfamily && state.fontFamily) {
+        selectFontfamily.value = state.fontFamily;
+      }
+      sliderFontsize.value = state.fontSizePx || 58;
+      labelFontsize.textContent = `${state.fontSizePx || 58} px`;
+      sliderMargin.value = state.marginPercent || 10;
+      labelMargin.textContent = `${state.marginPercent || 10}%`;
+      sliderCueline.value = state.cueLinePercent || 38;
+      labelCueline.textContent = `${state.cueLinePercent || 38}%`;
+
+      // Aplica exatamente as mesmas variáveis CSS, Fonte, Flip Óptico e Modo Alpha da Tela 2 (prompter.html)
+      if (mirrorScreenFrame) {
+        if (state.fontFamily) {
+          mirrorScreenFrame.style.setProperty('--mirror-font-family', state.fontFamily);
+        }
+        mirrorScreenFrame.style.setProperty('--mirror-font-size', `${state.fontSizePx || 58}px`);
+        mirrorScreenFrame.style.setProperty('--mirror-margin-x', `${state.marginPercent || 10}%`);
+        mirrorScreenFrame.style.setProperty('--mirror-cue-top', `${state.cueLinePercent || 38}%`);
+        mirrorScreenFrame.style.setProperty('--mirror-cue-top-ratio', String((state.cueLinePercent || 38) / 100));
+        mirrorScreenFrame.classList.toggle('alpha-mode', Boolean(state.alphaMode));
+      }
+
+      if (mirrorOpticalStage) {
+        const sx = state.flipH ? -1 : 1;
+        const sy = state.flipV ? -1 : 1;
+        mirrorOpticalStage.style.transform = `scale(${sx}, ${sy})`;
+      }
+
+      btnFlipH.classList.toggle('active-toggle', Boolean(state.flipH));
+      btnFlipV.classList.toggle('active-toggle', Boolean(state.flipV));
+      btnAlphaMode.classList.toggle('active-toggle', Boolean(state.alphaMode));
+
+      mirrorFlipBadge.textContent = `ÓPTICA TELA 2: ${state.flipH ? 'FLIP-H ' : ''}${state.flipV ? 'FLIP-V ' : ''}${!state.flipH && !state.flipV ? 'NORMAL' : ''} (Scroll = Jog)`;
+
+      if (updateEditorText) {
+        if (document.activeElement !== scriptTextarea) {
+          scriptTextarea.value = state.text || '';
+        }
+        const activeStory = rundown.find((s) => s.id === state.storyId);
+        if (activeStory) {
+          if (document.activeElement !== inputBloco) inputBloco.value = activeStory.bloco || '';
+          if (document.activeElement !== inputCam) inputCam.value = activeStory.cam || '';
+          if (document.activeElement !== inputRetranca) inputRetranca.value = activeStory.retranca || '';
+        }
+      }
+
+      if (state.text !== lastMirrorRawText) {
+        lastMirrorRawText = state.text;
+        mirrorText.innerHTML = formatMirrorHtml(state.text);
+      }
+
+      updateSpeakingMetrics();
+
+      if (updateEditorText || rundownListEl.children.length !== rundown.length) {
+        renderRundown();
+      } else {
+        refreshRundownClassesInPlace();
+      }
+    }
+
+    // Loop 60 FPS do Retorno travado na posição real da Tela 2 (Zero Delay)
+    function operatorMirrorLoop() {
+      const hasLivePrompterAck = (Date.now() - lastPrompterAckTime < 500) && typeof prompterAckY === 'number';
+      const targetY = hasLivePrompterAck ? prompterAckY : (state.scrollY || 0);
+      const diff = targetY - mirrorCurrentY;
+
+      if (Math.abs(diff) > 180 || !state.isPaused) {
+        mirrorCurrentY += diff * 0.65;
+        if (Math.abs(targetY - mirrorCurrentY) < 0.5) mirrorCurrentY = targetY;
+      } else if (Math.abs(diff) > 0.05) {
+        mirrorCurrentY += diff * 0.35;
+      } else {
+        mirrorCurrentY = targetY;
+      }
+
+      mirrorTrack.style.transform = `translate3d(0, ${-mirrorCurrentY.toFixed(2)}px, 0)`;
+      requestAnimationFrame(operatorMirrorLoop);
+    }
+    requestAnimationFrame(operatorMirrorLoop);
+
+    // Inicializa a interface imediatamente com a escaleta padrão
+    syncUIWithState(true);
+
+    function broadcastLocal(type, payload) {
+      if (localBus) {
+        localBus.postMessage({ type, timestamp: Date.now(), payload });
+      }
+    }
+
+    if (localBus) {
+      localBus.onmessage = (ev) => {
+        if (!ev.data) return;
+        if (ev.data.type === 'REQUEST_INIT') {
+          broadcastLocal('INIT_STATE', { ...state, rundown });
+        } else if (ev.data.type === 'PROMPTER_ACK' && ev.data.payload) {
+          if (typeof ev.data.payload.actualScrollY === 'number') {
+            prompterAckY = ev.data.payload.actualScrollY;
+            lastPrompterAckTime = Date.now();
+          }
+        }
+      };
+    }
+
+    // Tick local de 60 Hz (usado automaticamente quando aberto direto sem servidor Node.js)
+    setInterval(() => {
+      const wsActive = ws && ws.readyState === WebSocket.OPEN;
+      if (!wsActive) {
+        if (!state.isPaused) {
+          state.scrollY = Math.max(0, Number((state.scrollY + state.speed).toFixed(2)));
+          syncUIWithState(false);
+        }
+        broadcastLocal('SYNC_STATE', {
+          storyId: state.storyId,
+          scrollY: state.scrollY,
+          speed: state.speed,
+          isPaused: state.isPaused,
+          fontFamily: state.fontFamily,
+          text: state.text
+        });
+      }
+    }, 16);
+
+    // Conexão WebSocket com o Hub Central
+    function connectWS() {
+      if (!window.location.host) {
+        metricWs.textContent = '1 ms | SYNC LOCAL 60Hz';
+        return;
+      }
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+      ws.onopen = () => {
+        metricWs.textContent = `${lastPingMs} ms | ONLINE`;
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        const p = msg.payload || {};
+
+        if (msg.type === 'INIT_STATE') {
+          if (Array.isArray(p.rundown)) rundown = p.rundown;
+          Object.assign(state, p);
+          syncUIWithState(true);
+        } else if (msg.type === 'SYNC_STATE') {
+          const storyChanged = p.storyId && p.storyId !== state.storyId;
+          Object.assign(state, p);
+          syncUIWithState(storyChanged);
+        } else if (msg.type === 'UPDATE_CONFIG') {
+          Object.assign(state, p);
+          syncUIWithState(true);
+        } else if (msg.type === 'TRANSPORT_COMMAND') {
+          if (typeof p.isPaused === 'boolean') state.isPaused = p.isPaused;
+          if (typeof p.speed === 'number') state.speed = p.speed;
+          if (typeof p.scrollY === 'number') state.scrollY = p.scrollY;
+          syncUIWithState(false);
+        } else if (msg.type === 'RUNDOWN_UPDATED') {
+          rundown = p.stories || rundown;
+          renderRundown();
+        } else if (msg.type === 'PROMPTER_ACK') {
+          if (typeof p.actualScrollY === 'number') {
+            prompterAckY = p.actualScrollY;
+            lastPrompterAckTime = Date.now();
+          }
+        } else if (msg.type === 'PONG_CHECK') {
+          lastPingMs = Math.max(1, Date.now() - msg.clientTimestamp);
+          metricWs.textContent = `${lastPingMs} ms | SYNC 60Hz`;
+        }
+      };
+
+      ws.onclose = () => {
+        metricWs.textContent = 'SYNC LOCAL 60Hz';
+        setTimeout(connectWS, 1500);
+      };
+    }
+
+    connectWS();
+
+    setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'PING_CHECK', timestamp: Date.now() }));
+      }
+    }, 2500);
+
+    function sendWS(type, payload) {
+      Object.assign(state, payload);
+      const activeStory = rundown.find((s) => s.id === state.storyId);
+      if (activeStory && typeof payload.text === 'string') {
+        activeStory.text = payload.text;
+      }
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type, payload }));
+      }
+      broadcastLocal(type, state);
+      syncUIWithState(false);
+    }
+
+    function applyLocalCommand(url, body) {
+      if (url === '/api/transport/play-pause') {
+        state.isPaused = typeof body?.isPaused === 'boolean' ? body.isPaused : !state.isPaused;
+        broadcastLocal('TRANSPORT_COMMAND', { action: 'SET_PAUSE', isPaused: state.isPaused });
+        syncUIWithState(false);
+      } else if (url === '/api/transport/speed') {
+        if (typeof body?.value === 'number') state.speed = Math.max(0, Math.min(20, Number(body.value.toFixed(2))));
+        if (typeof body?.delta === 'number') state.speed = Math.max(0, Math.min(20, Number((state.speed + body.delta).toFixed(2))));
+        broadcastLocal('TRANSPORT_COMMAND', { action: 'SET_SPEED', speed: state.speed });
+        syncUIWithState(false);
+      } else if (url === '/api/transport/jump') {
+        const idx = rundown.findIndex((s) => s.id === state.storyId);
+        if (body?.target === 'top') {
+          state.scrollY = 0;
+        } else if (body?.target === 'next') {
+          const next = rundown[(idx + 1) % rundown.length];
+          state.storyId = next.id;
+          state.text = next.text;
+          state.scrollY = 0;
+        } else if (body?.target === 'prev') {
+          const prev = rundown[(idx - 1 + rundown.length) % rundown.length];
+          state.storyId = prev.id;
+          state.text = prev.text;
+          state.scrollY = 0;
+        } else if (body?.storyId) {
+          const found = rundown.find((s) => s.id === body.storyId);
+          if (found) {
+            state.storyId = found.id;
+            state.text = found.text;
+            state.scrollY = 0;
+          }
+        }
+        broadcastLocal('UPDATE_CONFIG', state);
+        syncUIWithState(true);
+      } else if (url === '/api/config/flip') {
+        if (body?.axis === 'horizontal') state.flipH = !state.flipH;
+        if (body?.axis === 'vertical') state.flipV = !state.flipV;
+        broadcastLocal('UPDATE_CONFIG', state);
+        syncUIWithState(false);
+      }
+    }
+
+    async function testEndpoint(url, body) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        applyLocalCommand(url, body);
+        return;
+      }
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      } catch (e) {
+        applyLocalCommand(url, body);
+      }
+    }
+
+    // Eventos de Transporte
+    btnPlayPause.addEventListener('click', () => testEndpoint('/api/transport/play-pause', {}));
+    document.getElementById('btn-jump-top').addEventListener('click', () => testEndpoint('/api/transport/jump', { target: 'top' }));
+    document.getElementById('btn-jump-prev').addEventListener('click', () => testEndpoint('/api/transport/jump', { target: 'prev' }));
+    document.getElementById('btn-jump-next').addEventListener('click', () => testEndpoint('/api/transport/jump', { target: 'next' }));
+
+    // Eventos de Velocidade
+    sliderSpeed.addEventListener('input', (e) => {
+      sendWS('UPDATE_STATE', { speed: parseFloat(e.target.value) });
+    });
+
+    document.querySelectorAll('[data-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendWS('UPDATE_STATE', { speed: parseFloat(btn.dataset.speed) });
+      });
+    });
+
+    // Eventos de Óptica e Fonte
+    btnFlipH.addEventListener('click', () => testEndpoint('/api/config/flip', { axis: 'horizontal' }));
+    btnFlipV.addEventListener('click', () => testEndpoint('/api/config/flip', { axis: 'vertical' }));
+    btnAlphaMode.addEventListener('click', () => {
+      sendWS('UPDATE_CONFIG', { alphaMode: !state.alphaMode });
+    });
+
+    if (selectFontfamily) {
+      selectFontfamily.addEventListener('change', (e) => {
+        sendWS('UPDATE_CONFIG', { fontFamily: e.target.value });
+      });
+    }
+    sliderFontsize.addEventListener('input', (e) => {
+      sendWS('UPDATE_CONFIG', { fontSizePx: parseInt(e.target.value, 10) });
+    });
+    sliderMargin.addEventListener('input', (e) => {
+      sendWS('UPDATE_CONFIG', { marginPercent: parseInt(e.target.value, 10) });
+    });
+    sliderCueline.addEventListener('input', (e) => {
+      sendWS('UPDATE_CONFIG', { cueLinePercent: parseInt(e.target.value, 10) });
+    });
+
+    // Edição de Texto em Tempo Real
+    scriptTextarea.addEventListener('input', () => {
+      sendWS('UPDATE_CONFIG', { text: scriptTextarea.value });
+    });
+
+    function saveStoryMeta() {
+      const activeStory = rundown.find((s) => s.id === state.storyId);
+      if (!activeStory) return;
+      activeStory.bloco = inputBloco.value;
+      activeStory.cam = inputCam.value;
+      activeStory.retranca = inputRetranca.value;
+      activeStory.text = scriptTextarea.value;
+      renderRundown();
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        fetch(`/api/rundown/${state.storyId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bloco: inputBloco.value,
+            cam: inputCam.value,
+            retranca: inputRetranca.value,
+            text: scriptTextarea.value
+          })
+        }).catch(() => { });
+      }
+    }
+
+    inputBloco.addEventListener('input', saveStoryMeta);
+    inputCam.addEventListener('input', saveStoryMeta);
+    inputRetranca.addEventListener('input', saveStoryMeta);
+    inputBloco.addEventListener('change', saveStoryMeta);
+    inputCam.addEventListener('change', saveStoryMeta);
+    inputRetranca.addEventListener('change', saveStoryMeta);
+
+    // Botão Excluir Bloco(s) Selecionado(s)
+    if (btnDeleteStory) {
+      btnDeleteStory.addEventListener('click', () => {
+        if (selectedStoryIds.size > 0) {
+          deleteStoriesByIds(Array.from(selectedStoryIds));
+        }
+      });
+    }
+
+    // Inserção, Edição (2 cliques) e Seleção p/ Exclusão de Rubricas (Cues)
+    function bindCueChipEvents(chip) {
+      let clickTimer = null;
+      chip.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.shiftKey) {
+          chip.classList.toggle('selected-cue');
+          return;
+        }
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => {
+          const cue = chip.dataset.cue;
+          const start = scriptTextarea.selectionStart;
+          const end = scriptTextarea.selectionEnd;
+          const val = scriptTextarea.value;
+          scriptTextarea.value = val.substring(0, start) + `\n${cue}\n` + val.substring(end);
+          scriptTextarea.focus();
+          sendWS('UPDATE_CONFIG', { text: scriptTextarea.value });
+        }, 180);
+      });
+
+      chip.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearTimeout(clickTimer);
+        const currentCue = chip.dataset.cue || '[CORTA CÂMERA 1]';
+        const updatedCue = window.prompt('Editar texto do bloco/rubrica:', currentCue);
+        if (updatedCue && updatedCue.trim()) {
+          const formatted = updatedCue.trim().startsWith('[') ? updatedCue.trim() : `[${updatedCue.trim()}]`;
+          chip.dataset.cue = formatted;
+          chip.textContent = '+ ' + formatted.replace(/^\[|\]$/g, '').slice(0, 12);
+        }
+      });
+
+      chip.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        chip.classList.toggle('selected-cue');
+      });
+    }
+
+    document.querySelectorAll('.cue-chip').forEach(bindCueChipEvents);
+
+    // 2 cliques em um bloco [RUBRICA] no Monitor de Retorno seleciona-o no Editor para editar ou excluir
+    mirrorText.addEventListener('dblclick', (e) => {
+      const cueEl = e.target.closest('.broadcast-cue');
+      if (!cueEl) return;
+      const cueStr = cueEl.textContent;
+      const idx = scriptTextarea.value.indexOf(cueStr);
+      if (idx !== -1) {
+        scriptTextarea.focus();
+        scriptTextarea.setSelectionRange(idx, idx + cueStr.length);
+      }
+    });
+
+    // Adicionar Novo Bloco / Lauda na Escaleta
+    document.getElementById('btn-add-story').addEventListener('click', async () => {
+      const newStoryPayload = {
+        id: `materia-${Date.now()}`,
+        bloco: `BLOCO ${String(rundown.length + 1).padStart(2, '0')}`,
+        cam: 'CAM 1',
+        retranca: `NOVA MATÉRIA #${rundown.length + 1}`,
+        text: '[CORTA CÂMERA 1]\n\nDIGITE O TEXTO DA NOVA MATÉRIA AQUI.'
+      };
+
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        rundown.push(newStoryPayload);
+        selectedStoryIds.clear();
+        selectedStoryIds.add(newStoryPayload.id);
+        renderRundown();
+        applyLocalCommand('/api/transport/jump', { storyId: newStoryPayload.id });
+        focusEditorForStory(newStoryPayload, 'retranca');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/rundown', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newStoryPayload)
+        });
+        const data = await res.json();
+        if (data.story) {
+          selectedStoryIds.clear();
+          selectedStoryIds.add(data.story.id);
+          testEndpoint('/api/transport/jump', { storyId: data.story.id });
+          focusEditorForStory(data.story, 'retranca');
+        }
+      } catch (e) {
+        rundown.push(newStoryPayload);
+        selectedStoryIds.clear();
+        selectedStoryIds.add(newStoryPayload.id);
+        renderRundown();
+        applyLocalCommand('/api/transport/jump', { storyId: newStoryPayload.id });
+        focusEditorForStory(newStoryPayload, 'retranca');
+      }
+    });
+
+    // Jog Wheel com Scroll do Mouse sobre o Monitor de Retorno
+    mirrorViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const nextY = Math.max(0, state.scrollY + e.deltaY * 0.65);
+      sendWS('UPDATE_STATE', { scrollY: nextY });
+    }, { passive: false });
+
+    // Mapeamento Global de Periféricos: Teclado de Estúdio
+    window.addEventListener('keydown', (e) => {
+      const isEditing = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+      if (isEditing) {
+        if (e.key === 'Escape') {
+          document.activeElement.blur();
+        }
+        return;
+      }
+
+      if (e.code === 'Delete' || e.code === 'Backspace') {
+        const selectedChips = document.querySelectorAll('.cue-chip.selected-cue');
+        if (selectedChips.length > 0) {
+          e.preventDefault();
+          selectedChips.forEach((c) => c.remove());
+          return;
+        }
+        if (selectedStoryIds.size > 0) {
+          e.preventDefault();
+          deleteStoriesByIds(Array.from(selectedStoryIds));
+          return;
+        }
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        testEndpoint('/api/transport/play-pause', {});
+      } else if (e.code === 'ArrowUp') {
+        e.preventDefault();
+        testEndpoint('/api/transport/speed', { delta: 0.2 });
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        testEndpoint('/api/transport/speed', { delta: -0.2 });
+      } else if (e.code === 'Home') {
+        e.preventDefault();
+        testEndpoint('/api/transport/jump', { target: 'top' });
+      } else if (e.code === 'PageUp') {
+        e.preventDefault();
+        testEndpoint('/api/transport/jump', { target: 'prev' });
+      } else if (e.code === 'PageDown') {
+        e.preventDefault();
+        testEndpoint('/api/transport/jump', { target: 'next' });
+      }
+    });
+
+    // Mapeamento de Periféricos Físicos via Web Gamepad API (Shuttle / Joystick USB)
+    let lastGamepadBtn0 = false;
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const pad = pads[0];
+      if (pad) {
+        document.getElementById('gamepad-badge').textContent = `Periférico: ${pad.id.slice(0, 18)}`;
+        // Botão 0 (A / Trigger) alterna Play/Pause
+        const btn0 = Boolean(pad.buttons[0]?.pressed);
+        if (btn0 && !lastGamepadBtn0) {
+          testEndpoint('/api/transport/play-pause', {});
+        }
+        lastGamepadBtn0 = btn0;
+
+        // Eixo vertical analógico controla Jog / Velocidade
+        const axisY = pad.axes[1] || 0;
+        if (Math.abs(axisY) > 0.18) {
+          const nextY = Math.max(0, state.scrollY + axisY * 14);
+          sendWS('UPDATE_STATE', { scrollY: nextY });
+        }
+      }
+      requestAnimationFrame(pollGamepad);
+    }
+    requestAnimationFrame(pollGamepad);
+  </script>
+</body>
+
+</html>

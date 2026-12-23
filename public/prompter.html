@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROMPTER_MASTER_OUT | Broadcast Worker</title>
+  <style>
+    :root {
+      --bg-color: #000000;
+      --text-color: #ffffff;
+      --cue-color: #ff2a2a;
+      --tag-bg: #f59e0b;
+      --tag-text: #000000;
+      --font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      --font-size: 58px;
+      --margin-x: 10%;
+      --cue-top: 38%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: var(--font-family);
+      -webkit-font-smoothing: antialiased;
+      cursor: none;
+    }
+
+    body.show-cursor {
+      cursor: default;
+    }
+
+    body.alpha-mode {
+      background-color: transparent !important;
+      --bg-color: transparent;
+    }
+
+    /* Quadro de Referência Universal 1920x1080 (garante quebras de linha 100% idênticas ao Retorno do Operador) */
+    #reference-frame {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Container com suporte a Flip Óptico de Espelho (Beam Splitter) */
+    #optical-stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: center center;
+      transition: transform 0.15s ease-out;
+    }
+
+    /* Marcador de linha de leitura (Agulha / Eye-line) */
+    .cue-marker-left,
+    .cue-marker-right {
+      position: absolute;
+      top: var(--cue-top);
+      transform: translateY(-50%);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .cue-marker-left {
+      left: 16px;
+      width: 0;
+      height: 0;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      border-left: 26px solid var(--cue-color);
+      filter: drop-shadow(0 0 8px rgba(255, 42, 42, 0.6));
+    }
+
+    .cue-marker-right {
+      right: 16px;
+      width: 0;
+      height: 0;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      border-right: 26px solid var(--cue-color);
+      filter: drop-shadow(0 0 8px rgba(255, 42, 42, 0.6));
+    }
+
+    .cue-guide-line {
+      position: absolute;
+      top: var(--cue-top);
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,42,42,0.5) 0%, rgba(255,42,42,0.08) 15%, rgba(255,42,42,0.08) 85%, rgba(255,42,42,0.5) 100%);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Trilha acelerada por GPU (60 FPS Zero-Lag) */
+    #scroll-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding-left: var(--margin-x);
+      padding-right: var(--margin-x);
+      padding-top: calc(1080px * var(--cue-top-ratio, 0.38));
+      padding-bottom: 810px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    #prompter-content {
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      font-weight: 800;
+      line-height: 1.42;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Rubricas técnicas de Broadcast entre colchetes [CORTA CÂMERA 1] */
+    .broadcast-cue {
+      display: inline-block;
+      background-color: #f59e0b;
+      color: #000000;
+      padding: 0.06em 0.35em;
+      border-radius: 6px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      margin: 0.1em 0;
+      text-shadow: none;
+    }
+
+    .broadcast-cue.cue-cam {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .broadcast-cue.cue-gc {
+      background-color: #38bdf8;
+      color: #000000;
+    }
+
+    /* HUD discreto de telemetria (oculto automaticamente em modo clean/NDI) */
+    #hud-bar {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      z-index: 50;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    body.clean-output #hud-bar {
+      display: none !important;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    .status-dot.connected {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+  </style>
+</head>
+<body>
+  <div id="reference-frame">
+    <div class="cue-marker-left"></div>
+    <div class="cue-marker-right"></div>
+    <div class="cue-guide-line"></div>
+
+    <div id="optical-stage">
+      <div id="scroll-track">
+        <div id="prompter-content">AGUARDANDO SINCRONIZAÇÃO COM O HUB CENTRAL...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-bar">
+    <span class="status-dot" id="ws-dot"></span>
+    <span id="ws-label">CONECTANDO...</span>
+    <span>|</span>
+    <span id="hud-story">--</span>
+    <span>|</span>
+    <span id="hud-speed">1.5x</span>
+    <span>|</span>
+    <span>NDI: PROMPTER_MASTER_OUT (Duplo-clique: Tela Cheia / Tecla H: Ocultar HUD)</span>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('clean') === '1' || params.get('ndi') === '1') {
+        document.body.classList.add('clean-output');
+      }
+      if (params.get('alpha') === '1') {
+        document.body.classList.add('alpha-mode');
+      }
+
+      const referenceFrame = document.getElementById('reference-frame');
+      const opticalStage = document.getElementById('optical-stage');
+      const scrollTrack = document.getElementById('scroll-track');
+      const prompterContent = document.getElementById('prompter-content');
+      const wsDot = document.getElementById('ws-dot');
+      const wsLabel = document.getElementById('ws-label');
+      const hudStory = document.getElementById('hud-story');
+      const hudSpeed = document.getElementById('hud-speed');
+
+      // Escala o palco 1920x1080 proporcionalmente para preencher qualquer resolução de monitor da Tela 2
+      function fitStageToScreen() {
+        const ww = window.innerWidth || 1920;
+        const wh = window.innerHeight || 1080;
+        const scale = Math.min(ww / 1920, wh / 1080);
+        referenceFrame.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(5)})`;
+      }
+
+      window.addEventListener('resize', fitStageToScreen);
+      fitStageToScreen();
+
+      let currentY = 0;
+      let targetY = 0;
+      let currentSpeed = 1.5;
+      let isPaused = true;
+      let flipH = false;
+      let flipV = false;
+      let lastRenderedText = '';
+
+      function formatBroadcastText(rawText) {
+        if (!rawText) return '';
+        const escaped = rawText
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        return escaped.replace(/\[([^\]]+)\]/g, (match, inner) => {
+          const upper = inner.toUpperCase();
+          let extraClass = '';
+          if (upper.includes('CÂMERA') || upper.includes('CAMERA') || upper.includes('CAM')) {
+            extraClass = 'cue-cam';
+          } else if (upper.includes('GC') || upper.includes('ARTE') || upper.includes('MAPA')) {
+            extraClass = 'cue-gc';
+          }
+          return `<span class="broadcast-cue ${extraClass}">[${inner}]</span>`;
+        });
+      }
+
+      function applyVisualConfig(cfg) {
+        if (typeof cfg.flipH === 'boolean') flipH = cfg.flipH;
+        if (typeof cfg.flipV === 'boolean') flipV = cfg.flipV;
+
+        const sx = flipH ? -1 : 1;
+        const sy = flipV ? -1 : 1;
+        opticalStage.style.transform = `scale(${sx}, ${sy})`;
+
+        if (typeof cfg.fontFamily === 'string' && cfg.fontFamily.trim()) {
+          document.documentElement.style.setProperty('--font-family', cfg.fontFamily);
+        }
+        if (typeof cfg.fontSizePx === 'number') {
+          document.documentElement.style.setProperty('--font-size', `${cfg.fontSizePx}px`);
+        }
+        if (typeof cfg.marginPercent === 'number') {
+          document.documentElement.style.setProperty('--margin-x', `${cfg.marginPercent}%`);
+        }
+        if (typeof cfg.cueLinePercent === 'number') {
+          document.documentElement.style.setProperty('--cue-top', `${cfg.cueLinePercent}%`);
+          document.documentElement.style.setProperty('--cue-top-ratio', String(cfg.cueLinePercent / 100));
+        }
+        if (typeof cfg.alphaMode === 'boolean' && params.get('alpha') !== '1') {
+          document.body.classList.toggle('alpha-mode', cfg.alphaMode);
+        }
+
+        if (typeof cfg.text === 'string' && cfg.text !== lastRenderedText) {
+          lastRenderedText = cfg.text;
+          prompterContent.innerHTML = formatBroadcastText(cfg.text);
+        }
+      }
+
+      // Atualização direta de posição sem atraso acumulado (funciona mesmo com janela sem foco na Tela 2)
+      function stepPosition() {
+        const diff = targetY - currentY;
+        if (Math.abs(diff) > 180 || !isPaused) {
+          // Em reprodução contínua ou salto, acompanha imediatamente sem acumular delay
+          currentY += diff * 0.65;
+          if (Math.abs(targetY - currentY) < 0.5) currentY = targetY;
+        } else if (Math.abs(diff) > 0.05) {
+          currentY += diff * 0.35;
+        } else {
+          currentY = targetY;
+        }
+        scrollTrack.style.transform = `translate3d(0, ${-currentY.toFixed(2)}px, 0)`;
+      }
+
+      function renderLoop() {
+        stepPosition();
+        requestAnimationFrame(renderLoop);
+      }
+      requestAnimationFrame(renderLoop);
+
+      // Backup timer a 60Hz caso a janela da Tela 2 esteja sem foco e o navegador reduza requestAnimationFrame
+      setInterval(stepPosition, 16);
+
+      const localBus = typeof BroadcastChannel !== 'undefined'
+        ? new BroadcastChannel('teleprompter_broadcast_sync')
+        : null;
+
+      function handleSyncMessage(msg) {
+        const p = msg.payload || {};
+
+        if (msg.type === 'INIT_STATE') {
+          targetY = p.scrollY || 0;
+          currentY = targetY;
+          currentSpeed = typeof p.speed === 'number' ? p.speed : 1.5;
+          isPaused = Boolean(p.isPaused);
+          hudStory.textContent = p.storyId || '--';
+          hudSpeed.textContent = `${currentSpeed.toFixed(1)}x ${isPaused ? '(PAUSA)' : '(NO AR)'}`;
+          applyVisualConfig(p);
+          stepPosition();
+        } else if (msg.type === 'SYNC_STATE') {
+          if (typeof p.scrollY === 'number') targetY = p.scrollY;
+          if (typeof p.speed === 'number') currentSpeed = p.speed;
+          if (typeof p.isPaused === 'boolean') isPaused = p.isPaused;
+          if (p.storyId) hudStory.textContent = p.storyId;
+          hudSpeed.textContent = `${currentSpeed.toFixed(1)}x ${isPaused ? '(PAUSA)' : '(NO AR)'}`;
+          if (typeof p.text === 'string' || typeof p.fontFamily === 'string') applyVisualConfig(p);
+          stepPosition();
+        } else if (msg.type === 'UPDATE_CONFIG') {
+          applyVisualConfig(p);
+          if (typeof p.scrollY === 'number') {
+            targetY = p.scrollY;
+            currentY = targetY;
+            stepPosition();
+          }
+        } else if (msg.type === 'TRANSPORT_COMMAND') {
+          if (p.action === 'SET_PAUSE') isPaused = p.isPaused;
+          if (p.action === 'SET_SPEED') currentSpeed = p.speed;
+          if (p.action === 'JUMP') {
+            if (p.target === 'top' || typeof p.scrollY === 'number') {
+              targetY = p.scrollY || 0;
+              currentY = targetY;
+              stepPosition();
+            }
+          }
+          hudSpeed.textContent = `${currentSpeed.toFixed(1)}x ${isPaused ? '(PAUSA)' : '(NO AR)'}`;
+        }
+      }
+
+      if (localBus) {
+        localBus.onmessage = (ev) => {
+          if (ev.data) {
+            wsDot.classList.add('connected');
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+              wsLabel.textContent = 'SYNC LOCAL 60Hz';
+            }
+            handleSyncMessage(ev.data);
+          }
+        };
+        localBus.postMessage({ type: 'REQUEST_INIT' });
+      }
+
+      let ws = null;
+      function connectWebSocket() {
+        if (!window.location.host) return;
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+        ws.onopen = () => {
+          wsDot.classList.add('connected');
+          wsLabel.textContent = 'SYNC 60Hz OK';
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            handleSyncMessage(msg);
+          } catch (err) {
+            console.error('Erro no pacote WebSocket:', err);
+          }
+        };
+
+        ws.onclose = () => {
+          if (!localBus) {
+            wsDot.classList.remove('connected');
+            wsLabel.textContent = 'RECONECTANDO...';
+          }
+          setTimeout(connectWebSocket, 1000);
+        };
+      }
+
+      connectWebSocket();
+
+      // Envia confirmação em tempo real da posição física renderizada na Tela 2 para o Retorno do Operador
+      setInterval(() => {
+        const ackPayload = { actualScrollY: Number(currentY.toFixed(2)) };
+        if (localBus) {
+          localBus.postMessage({ type: 'PROMPTER_ACK', payload: ackPayload });
+        }
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'PROMPTER_ACK', payload: ackPayload }));
+        }
+      }, 45);
+
+      window.addEventListener('dblclick', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === 'h') {
+          document.body.classList.toggle('clean-output');
+        } else if (e.key.toLowerCase() === 'f') {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          } else {
+            document.exitFullscreen().catch(() => {});
+          }
+        }
+      });
+
+      let cursorTimer = null;
+      window.addEventListener('mousemove', () => {
+        document.body.classList.add('show-cursor');
+        clearTimeout(cursorTimer);
+        cursorTimer = setTimeout(() => {
+          document.body.classList.remove('show-cursor');
+        }, 2000);
+      });
+    })();
+  </script>
+</body>
+</html>
